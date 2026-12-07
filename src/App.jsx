@@ -1,386 +1,774 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, useSpring, useMotionValue } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import Lenis from 'lenis';
 import './index.css';
+import {
+  certifications,
+  education,
+  experience,
+  featuredProject,
+  impactMetrics,
+  marqueeItems,
+  profile,
+  projects,
+  technicalSkills,
+} from './data/portfolioData';
+import {
+  AnimatedMetric,
+  AnvayaArchVisualizer,
+  LiveTopologyGraphic,
+  RoleFlipper,
+} from './components/MotionGraphics';
 
-// 1. Custom Cursor Component
-const CustomCursor = () => {
-  const cursorX = useMotionValue(-100);
-  const cursorY = useMotionValue(-100);
-  
-  const springConfig = { damping: 25, stiffness: 300, mass: 0.5 };
-  const cursorXSpring = useSpring(cursorX, springConfig);
-  const cursorYSpring = useSpring(cursorY, springConfig);
-  
-  const [isHovering, setIsHovering] = useState(false);
+const NAV_ITEMS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'education', label: 'Education' },
+  { id: 'contact', label: 'Contact' },
+];
 
-  useEffect(() => {
-    const moveCursor = (e) => {
-      cursorX.set(e.clientX);
-      cursorY.set(e.clientY);
-    };
+const SPRING_CRISP = { type: 'spring', stiffness: 320, damping: 24 };
 
-    const handleMouseOver = (e) => {
-      if (
-        e.target.tagName.toLowerCase() === 'a' ||
-        e.target.tagName.toLowerCase() === 'button' ||
-        e.target.closest('.interactive')
-      ) {
-        setIsHovering(true);
-      } else {
-        setIsHovering(false);
-      }
-    };
+function ScrollProgress() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 240,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
-    window.addEventListener('mousemove', moveCursor);
-    window.addEventListener('mouseover', handleMouseOver);
+  return <motion.div className="scroll-progress" style={{ scaleX }} />;
+}
 
-    return () => {
-      window.removeEventListener('mousemove', moveCursor);
-      window.removeEventListener('mouseover', handleMouseOver);
-    };
-  }, []);
-
+function SectionHeader({ tag, title, tagColor }) {
   return (
     <motion.div
-      className={`custom-cursor ${isHovering ? 'hover' : ''}`}
-      style={{
-        translateX: cursorXSpring,
-        translateY: cursorYSpring,
-      }}
-    />
+      className="section-header"
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.35 }}
+    >
+      <span className="section-tag" style={{ background: tagColor }}>
+        {tag}
+      </span>
+      <h2 className="section-title">{title}</h2>
+    </motion.div>
   );
-};
+}
 
-// 2. Kinetic Text Component
-const MaskText = ({ phrases, delay = 0, className = "" }) => {
-  const animation = {
-    initial: { y: "100%" },
-    enter: i => ({ y: "0", transition: { duration: 1, ease: [0.33, 1, 0.68, 1], delay: delay + (i * 0.1) } })
-  };
+function Navbar({ theme, onToggleTheme, activeSection }) {
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {phrases.map((phrase, index) => {
-        return (
-          <div key={index} style={{ overflow: 'hidden', paddingBottom: '0.1em' }}>
-            <motion.div custom={index} variants={animation} initial="initial" whileInView="enter" viewport={{ once: true }} className={className}>
-              {phrase}
-            </motion.div>
+    <header className="nav">
+      <div className="nav-bar">
+        <a href="#overview" className="nav-logo">
+          <span className="nav-logo-badge">{profile.shortName}</span>
+          <span>K T GOWTHAM</span>
+        </a>
+
+        <nav className="nav-links" aria-label="Primary navigation">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className={`nav-link-pill ${activeSection === item.id ? 'active' : ''}`}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="nav-actions">
+          <a
+            href={profile.links.anvaya}
+            target="_blank"
+            rel="noreferrer"
+            className="nb-btn nb-btn-sm"
+            style={{ background: 'var(--c-cobalt)' }}
+          >
+            Anvaya ↗
+          </a>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="nb-btn nb-btn-sm"
+            style={{ background: '#ffffff' }}
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+          >
+            {theme === 'light' ? 'Dark' : 'Light'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="nb-btn nb-btn-sm mobile-menu-btn"
+            style={{ background: 'var(--c-amber)' }}
+            aria-expanded={menuOpen}
+            aria-label="Toggle navigation menu"
+          >
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            className="mobile-drawer"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.16 }}
+          >
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                → {item.label}
+              </a>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}
+
+function HeroSection() {
+  return (
+    <section id="overview" className="hero">
+      <div className="hero-grid">
+        {/* Left Main Editorial Card */}
+        <motion.div
+          className="hero-main-card"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={SPRING_CRISP}
+        >
+          <div className="hero-sticker-row">
+            <span className="sticker" style={{ background: 'var(--c-mint)' }}>
+              <span className="live-dot" aria-hidden="true" />
+              OPEN TO FULL-STACK ROLES
+            </span>
+            <span className="sticker" style={{ background: 'var(--c-amber)' }}>
+              {profile.location}
+            </span>
           </div>
-        )
-      })}
+
+          <h1 className="hero-name">{profile.name}</h1>
+
+          <RoleFlipper />
+
+          <div className="hero-roles-line">{profile.roles.join('  ·  ')}</div>
+
+          <p className="hero-summary">{profile.summary}</p>
+
+          <div className="hero-cta-row">
+            <a
+              href="#projects"
+              className="nb-btn"
+              style={{ background: 'var(--c-coral)' }}
+            >
+              Explore Projects ↓
+            </a>
+            <a
+              href="#contact"
+              className="nb-btn"
+              style={{ background: 'var(--c-cobalt)' }}
+            >
+              Get in Touch
+            </a>
+            <a
+              href={profile.links.github}
+              target="_blank"
+              rel="noreferrer"
+              className="nb-btn"
+              style={{ background: '#ffffff' }}
+            >
+              GitHub ↗
+            </a>
+            <a
+              href={profile.links.linkedin}
+              target="_blank"
+              rel="noreferrer"
+              className="nb-btn"
+              style={{ background: '#ffffff' }}
+            >
+              LinkedIn ↗
+            </a>
+          </div>
+        </motion.div>
+
+        {/* Right Engineering Spec & Live Topology Card */}
+        <motion.aside
+          className="spec-window"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1, ...SPRING_CRISP }}
+          aria-label="Developer profile specification"
+        >
+          <div className="window-chrome">
+            <div className="chrome-dots" aria-hidden="true">
+              <span className="chrome-dot" style={{ background: 'var(--c-coral)' }} />
+              <span className="chrome-dot" style={{ background: 'var(--c-amber)' }} />
+              <span className="chrome-dot" style={{ background: 'var(--c-mint)' }} />
+            </div>
+            <span>engineer_profile.sys</span>
+          </div>
+
+          <div className="spec-body">
+            <LiveTopologyGraphic />
+
+            <div className="spec-info-list">
+              <div className="spec-row">
+                <div className="spec-label">Current Role</div>
+                <div className="spec-val">Web Developer · RDS Digital, Bengaluru</div>
+              </div>
+
+              <div className="spec-row">
+                <div className="spec-label">Flagship Solo SaaS</div>
+                <div className="spec-val">Anvaya — Multi-Tenant WhatsApp CRM</div>
+              </div>
+
+              <div className="spec-row">
+                <div className="spec-label">Direct Contact</div>
+                <div className="spec-val">
+                  {profile.email} · {profile.phone}
+                </div>
+              </div>
+            </div>
+
+            <div className="spec-links-grid">
+              <a
+                href={profile.links.anvaya}
+                target="_blank"
+                rel="noreferrer"
+                className="nb-btn nb-btn-sm"
+                style={{ background: 'var(--c-amber)' }}
+              >
+                Anvaya Live ↗
+              </a>
+              <a
+                href={profile.links.linkedin}
+                target="_blank"
+                rel="noreferrer"
+                className="nb-btn nb-btn-sm"
+                style={{ background: 'var(--c-cobalt)' }}
+              >
+                LinkedIn ↗
+              </a>
+            </div>
+          </div>
+        </motion.aside>
+      </div>
+
+      {/* Multi-color Animated Metrics Strip */}
+      <div className="metrics-grid">
+        {impactMetrics.map((metric, idx) => (
+          <motion.div
+            key={metric.label}
+            className="metric-card"
+            style={{ background: metric.color }}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.16 + idx * 0.05, ...SPRING_CRISP }}
+          >
+            <div className="metric-value">
+              <AnimatedMetric
+                numValue={metric.numValue}
+                suffix={metric.suffix}
+                textValue={metric.textValue}
+              />
+            </div>
+            <div className="metric-label">{metric.label}</div>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TechMarqueeBanner() {
+  const repeated = [...marqueeItems, ...marqueeItems];
+
+  return (
+    <div className="marquee-band" aria-hidden="true">
+      <div className="marquee-track">
+        {repeated.map((item, idx) => (
+          <span key={`${item}-${idx}`} className="marquee-item">
+            <span className="marquee-sep">◆</span>
+            {item}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
 
-// 3. Magnetic Button Component
-const MagneticButton = ({ children, href }) => {
-  const ref = useRef(null);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-
-  const handleMouse = (e) => {
-    const { clientX, clientY } = e;
-    const { height, width, left, top } = ref.current.getBoundingClientRect();
-    const middleX = clientX - (left + width/2);
-    const middleY = clientY - (top + height/2);
-    setPosition({ x: middleX * 0.2, y: middleY * 0.2 });
-  }
-
-  const reset = () => {
-    setPosition({ x: 0, y: 0 });
-  }
+function ProjectsSection() {
+  const [activeModuleId, setActiveModuleId] = useState(featuredProject.modules[0].id);
+  const activeModule =
+    featuredProject.modules.find((mod) => mod.id === activeModuleId) ??
+    featuredProject.modules[0];
 
   return (
-    <motion.a 
-      href={href}
-      ref={ref}
-      onMouseMove={handleMouse}
-      onMouseLeave={reset}
-      animate={{ x: position.x, y: position.y }}
-      transition={{ type: "spring", stiffness: 150, damping: 15, mass: 0.1 }}
-      className="magnetic-btn interactive"
-    >
-      <span>{children}</span>
-    </motion.a>
-  )
+    <section id="projects" className="section">
+      <SectionHeader
+        tag="01 / Selected Builds"
+        title="Projects & Architecture"
+        tagColor="var(--c-coral)"
+      />
+
+      {/* Interactive 2-Column Flagship Anvaya Workbench */}
+      <motion.article
+        className="anvaya-card"
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={SPRING_CRISP}
+      >
+        <div className="anvaya-banner" style={{ background: activeModule.color }}>
+          <div>
+            <span
+              className="sticker"
+              style={{ background: '#ffffff', marginBottom: '0.65rem' }}
+            >
+              {featuredProject.badge}
+            </span>
+            <h3 className="anvaya-title">{featuredProject.title}</h3>
+            <p className="anvaya-subtitle">{featuredProject.subtitle}</p>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
+            <span className="sticker" style={{ background: '#ffffff' }}>
+              {featuredProject.statusNote}
+            </span>
+            <a
+              href={featuredProject.url}
+              target="_blank"
+              rel="noreferrer"
+              className="nb-btn"
+              style={{ background: '#141414', color: '#ffffff' }}
+            >
+              {featuredProject.urlLabel} ↗
+            </a>
+          </div>
+        </div>
+
+        <div className="anvaya-body">
+          <div className="tag-row">
+            {featuredProject.stack.map((tech) => (
+              <span key={tech} className="nb-tag">
+                {tech}
+              </span>
+            ))}
+          </div>
+
+          <div className="anvaya-split">
+            {/* Left Architecture Layer Selector */}
+            <div className="arch-sidebar" role="tablist" aria-label="Anvaya architecture modules">
+              {featuredProject.modules.map((mod) => {
+                const isSelected = mod.id === activeModuleId;
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveModuleId(mod.id)}
+                    className={`arch-step-btn ${isSelected ? 'active' : ''}`}
+                    style={{
+                      background: isSelected ? mod.color : undefined,
+                    }}
+                  >
+                    <span className="arch-step-num">{mod.step}</span>
+                    <span>{mod.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right Animated SVG Flow + Module Detail */}
+            <div className="arch-detail-col">
+              <AnvayaArchVisualizer
+                modules={featuredProject.modules}
+                activeModuleId={activeModuleId}
+              />
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeModule.id}
+                  className="arch-panel"
+                  role="tabpanel"
+                  style={{ background: activeModule.color }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <div>
+                    <h4>{activeModule.heading}</h4>
+                    <p>{activeModule.description}</p>
+                  </div>
+                  <div className="tag-row">
+                    {activeModule.tags.map((tag) => (
+                      <span key={tag} className="nb-tag">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      </motion.article>
+
+      {/* Equalized 3-Column Project Cards */}
+      <div className="projects-grid">
+        {projects.map((project, idx) => (
+          <motion.article
+            key={project.title}
+            className="project-card"
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ delay: idx * 0.06, ...SPRING_CRISP }}
+          >
+            <div className="project-card-top" style={{ background: project.color }}>
+              <span className="sticker" style={{ background: '#ffffff' }}>
+                {project.context} · {project.category}
+              </span>
+              <h3 className="project-title">{project.title}</h3>
+            </div>
+
+            <div className="project-card-body">
+              <div>
+                <p className="project-summary">{project.summary}</p>
+                <ul className="nb-bullets" style={{ marginTop: '0.85rem' }}>
+                  {project.highlights.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="tag-row">
+                {project.stack.map((tech) => (
+                  <span key={tech} className="nb-tag">
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </motion.article>
+        ))}
+      </div>
+    </section>
+  );
 }
 
-// Main App
+function ExperienceSection() {
+  return (
+    <section id="experience" className="section">
+      <SectionHeader
+        tag="02 / Work History"
+        title="Professional Experience"
+        tagColor="var(--c-amber)"
+      />
+
+      <div className="exp-stack">
+        {experience.map((exp, idx) => (
+          <motion.article
+            key={`${exp.role}-${exp.company}`}
+            className="exp-card"
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ delay: idx * 0.06, ...SPRING_CRISP }}
+          >
+            <div className="exp-card-header" style={{ background: exp.color }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
+                <span className="exp-num-badge">{exp.num}</span>
+                <div>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{exp.role}</h3>
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
+                    {exp.company} · {exp.location}
+                  </div>
+                </div>
+              </div>
+
+              <span className="sticker" style={{ background: '#ffffff' }}>
+                {exp.current && <span className="live-dot" aria-hidden="true" />}
+                {exp.period}
+              </span>
+            </div>
+
+            <div className="exp-card-body">
+              <div className="tag-row" style={{ alignContent: 'flex-start' }}>
+                {exp.stack.map((tech) => (
+                  <span key={tech} className="nb-tag">
+                    {tech}
+                  </span>
+                ))}
+              </div>
+
+              <ul className="nb-bullets">
+                {exp.bullets.map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+            </div>
+          </motion.article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SkillsSection() {
+  return (
+    <section id="skills" className="section">
+      <SectionHeader
+        tag="03 / Technical Stack"
+        title="Skills & Tooling"
+        tagColor="var(--c-cobalt)"
+      />
+
+      <div className="skills-bento">
+        {technicalSkills.map((group, idx) => (
+          <motion.div
+            key={group.category}
+            className="skill-card"
+            style={{ background: group.color }}
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ delay: idx * 0.05, ...SPRING_CRISP }}
+          >
+            <div className="skill-card-head">
+              <h3 className="skill-card-title">{group.category}</h3>
+              <span className="sticker" style={{ background: '#ffffff' }}>
+                {group.tag}
+              </span>
+            </div>
+            <div className="skill-pills">
+              {group.items.map((skill) => (
+                <span key={skill} className="skill-pill">
+                  {skill}
+                </span>
+              ))}
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function EducationSection() {
+  return (
+    <section id="education" className="section">
+      <SectionHeader
+        tag="04 / Credentials"
+        title="Education & Certifications"
+        tagColor="var(--c-mint)"
+      />
+
+      <div className="edu-grid">
+        <motion.div
+          className="edu-card"
+          style={{ background: 'var(--c-mint)' }}
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-40px' }}
+          transition={SPRING_CRISP}
+        >
+          <span className="sticker" style={{ background: '#ffffff' }}>
+            EDUCATION
+          </span>
+          {education.map((edu) => (
+            <div key={edu.degree} className="edu-item">
+              <div className="edu-degree">{edu.degree}</div>
+              <div className="edu-school">{edu.institution}</div>
+              <div className="edu-meta">
+                {edu.period} · {edu.score}
+              </div>
+            </div>
+          ))}
+        </motion.div>
+
+        <motion.div
+          className="edu-card"
+          style={{ background: 'var(--c-lilac)' }}
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-40px' }}
+          transition={{ delay: 0.06, ...SPRING_CRISP }}
+        >
+          <span className="sticker" style={{ background: '#ffffff' }}>
+            CERTIFICATIONS
+          </span>
+          {certifications.map((cert) => (
+            <div key={cert.title} className="edu-item">
+              <div className="edu-degree">{cert.title}</div>
+              <div className="edu-meta">Issued by {cert.issuer}</div>
+            </div>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function ContactSection() {
+  return (
+    <section id="contact" className="section" style={{ paddingBottom: '4.5rem' }}>
+      <motion.div
+        className="contact-box"
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={SPRING_CRISP}
+      >
+        <span className="sticker" style={{ background: 'var(--accent-primary)' }}>
+          05 / LET&apos;S COLLABORATE
+        </span>
+        <h2 className="contact-headline">LET&apos;S BUILD TOGETHER.</h2>
+        <p className="contact-sub">
+          Full-Stack engineering, multi-tenant SaaS architecture, or end-to-end client web delivery —
+          based in {profile.location} and ready to contribute.
+        </p>
+
+        <div className="contact-actions">
+          <a
+            href={`mailto:${profile.email}`}
+            className="nb-btn"
+            style={{ background: 'var(--accent-primary)' }}
+          >
+            {profile.email} ↗
+          </a>
+          <a
+            href={`tel:${profile.phone}`}
+            className="nb-btn"
+            style={{ background: 'var(--accent-secondary)' }}
+          >
+            +91 {profile.phone}
+          </a>
+        </div>
+
+        <div className="footer-links">
+          <a
+            href={profile.links.anvaya}
+            target="_blank"
+            rel="noreferrer"
+            className="nb-btn nb-btn-sm"
+            style={{ background: '#ffffff' }}
+          >
+            anvayaengine.com ↗
+          </a>
+          <a
+            href={profile.links.linkedin}
+            target="_blank"
+            rel="noreferrer"
+            className="nb-btn nb-btn-sm"
+            style={{ background: '#ffffff' }}
+          >
+            LinkedIn ↗
+          </a>
+          <a
+            href={profile.links.github}
+            target="_blank"
+            rel="noreferrer"
+            className="nb-btn nb-btn-sm"
+            style={{ background: '#ffffff' }}
+          >
+            GitHub ↗
+          </a>
+        </div>
+      </motion.div>
+    </section>
+  );
+}
+
 function App() {
+  const [theme, setTheme] = useState(() => {
+    if (typeof window === 'undefined') return 'light';
+    const saved = window.localStorage.getItem('ktg-nb-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+    return 'light';
+  });
+
+  const [activeSection, setActiveSection] = useState('overview');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    window.localStorage.setItem('ktg-nb-theme', theme);
+  }, [theme]);
+
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.5,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      direction: 'vertical',
-      gestureDirection: 'vertical',
-      smooth: true,
+      smoothWheel: true,
     });
 
+    let rafId = 0;
     function raf(time) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      rafId = requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
-    return () => lenis.destroy();
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
   }, []);
 
-  const technicalSkills = {
-    Languages: "JavaScript (ES6+), TypeScript (familiar), SQL, HTML5, CSS3",
-    Frontend: "React.js, Next.js, Tailwind CSS, Bootstrap, Responsive Web Design",
-    Backend: "Node.js, Express.js, REST API Design, Prisma ORM, JWT Authentication",
-    Databases: "PostgreSQL, MySQL, MongoDB",
-    "Tools & Practices": "Git, GitHub, Postman, VS Code, Vercel, Render, Agile/Scrum, Code Review",
-    "Also worked with": "WordPress, Shopify, WooCommerce (freelance/client sites)"
-  };
+  useEffect(() => {
+    const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(Boolean);
+    if (sections.length === 0) return undefined;
 
-  const experience = [
-    { 
-      role: "Web Developer", 
-      company: "RDS Digital, Bengaluru", 
-      year: "Nov 2025 - Present", 
-      bullets: [
-        "Architected and built an enterprise agency-management dashboard (React.js, Node.js, Express.js, PostgreSQL, Prisma ORM) — now spanning 38 relational data models across 22 backend route modules, exposing 100+ REST API endpoints, used daily by the full agency team.",
-        "Implemented Role-Based Access Control (RBAC) for 4 user types (Admin, Account Manager, Team Member, Management), eliminating unauthorized data access across every module and reducing manual permission-handling overhead.",
-        "Built core business modules — Statement of Work (SOW) tracking, task management, communication logs, meetings, client health scoring, and campaign performance reporting — consolidating workflows previously spread across spreadsheets and email.",
-        "Designed a normalized PostgreSQL schema supporting granular tracking entities (asset versioning, annotations, onboarding checklists), keeping the data model scalable as new modules were added without requiring schema rewrites.",
-        "Built a reusable React component library and responsive UI layer, cutting development time for new dashboard modules by reusing shared components instead of building from scratch.",
-        "Owned project delivery end-to-end — gathering requirements directly from stakeholders, architecting solutions, and deploying to production independently.",
-        "Delivered and maintained WordPress and Shopify sites for clients, including performance optimization, security remediation, and migrations."
-      ] 
-    },
-    { 
-      role: "WordPress Developer Intern", 
-      company: "Amika Softwares, Remote", 
-      year: "May 2025 - Jul 2025", 
-      bullets: [
-        "Customized dynamic WordPress sites using Elementor, custom CSS, and JavaScript, improving responsiveness across desktop, tablet, and mobile.",
-        "Diagnosed and resolved layout issues, deprecated PHP warnings, and plugin compatibility problems; configured SSL for secure deployments."
-      ] 
-    },
-  ];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: '-35% 0px -55% 0px' }
+    );
 
-  const projects = [
-    {
-      title: "Agency Operations & Client Management Dashboard",
-      tech: "React.js · Node.js · Express.js · PostgreSQL · Prisma ORM · Tailwind CSS",
-      bullets: [
-        "Full architecture and schema design for a 38-model relational database supporting client management, SOWs, tasks, and reporting.",
-        "Built 22 modular route files exposing 100+ REST endpoints, each supporting full CRUD plus custom actions (health-score calculation, file uploads, annotations).",
-        "Designed and implemented RBAC middleware to enforce per-role permissions across all API routes."
-      ]
-    },
-    {
-      title: "Visa Consultancy Website — Freelance Client Project",
-      tech: "HTML5 · CSS3 · JavaScript · WordPress",
-      bullets: [
-        "Designed and deployed a responsive business website for a visa consultancy client (SIAM Thai Visa), including navigation structure and cross-device layout, delivered on time as a solo freelance engagement."
-      ]
-    }
-  ];
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
+  }, []);
 
-  const coreCompetencies = [
-    "Full-Stack Web Development", "React Development", "Node.js & Express APIs", 
-    "SQL & PostgreSQL Database Design", "RBAC & Auth Workflows", "REST API Architecture", 
-    "Responsive Web Design", "Website Performance Optimization", "Version Control (Git & GitHub)", 
-    "Client Requirement Analysis", "Agile Collaboration", "Problem Solving"
-  ];
+  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
 
   return (
     <>
-      <CustomCursor />
-      
-      <nav className="nav">
-        <div className="nav-logo interactive">KTG.</div>
-        <div className="nav-links">
-          <a href="#summary" className="interactive">Summary</a>
-          <a href="#experience" className="interactive">Experience</a>
-          <a href="#projects" className="interactive">Projects</a>
-          <a href="#contact" className="interactive">Contact</a>
-        </div>
-      </nav>
+      <ScrollProgress />
+      <Navbar theme={theme} onToggleTheme={toggleTheme} activeSection={activeSection} />
 
-      <main style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        {/* Hero */}
-        <section className="section hero" style={{ paddingTop: '25vh' }}>
-          <h1>
-            <MaskText phrases={["K T GOWTHAM"]} delay={0.2} />
-          </h1>
-          <h1 className="accent-text" style={{ fontSize: 'clamp(2.5rem, 6vw, 5rem)' }}>
-            <MaskText phrases={["Full-Stack Developer"]} delay={0.4} />
-          </h1>
-          <div style={{ marginTop: '2rem', maxWidth: '600px' }}>
-            <MaskText className="desc-text" phrases={[
-              "React.js & Node.js",
-            ]} delay={0.6} />
-            <br />
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }} 
-              animate={{ opacity: 1, y: 0 }} 
-              transition={{ delay: 1, duration: 0.8 }}
-              style={{ marginTop: '1.5rem' }}
-            >
-              <MagneticButton href="#summary">View Profile</MagneticButton>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Professional Summary */}
-        <section id="summary" className="section glass-panel" style={{ marginTop: '5vh', marginBottom: '5vh', padding: '4rem' }}>
-          <h3><MaskText phrases={["Professional Summary"]} /></h3>
-          <p className="desc-text" style={{ marginTop: '1.5rem', maxWidth: '900px' }}>
-            Full-Stack Developer with hands-on production experience across React.js, Node.js, and PostgreSQL, currently solely responsible for architecting and delivering an enterprise agency-management platform end-to-end — spanning 38 relational data models, 100+ REST API endpoints, and role-based access control for 4 distinct user types. Comfortable owning a feature independently from stakeholder requirements through database design, API implementation, and production deployment. Strong foundation in scalable schema design, REST API architecture, and building reusable frontend systems that speed up delivery across a growing codebase.
-          </p>
-        </section>
-
-        {/* Technical Skills */}
-        <section id="skills" className="section">
-          <h3><MaskText phrases={["Technical Skills"]} /></h3>
-          <div className="skills-grid" style={{ marginTop: '2rem' }}>
-            {Object.entries(technicalSkills).map(([category, skills], i) => (
-              <motion.div 
-                key={i} 
-                className="skill-row glass-panel interactive" 
-                style={{ padding: '1.5rem 2rem' }}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-              >
-                <div className="skill-category">{category}</div>
-                <div className="desc-text">{skills}</div>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* Professional Experience */}
-        <section id="experience" className="section">
-          <h3><MaskText phrases={["Professional Experience"]} /></h3>
-          <div className="exp-list" style={{ marginTop: '2rem' }}>
-            {experience.map((exp, i) => (
-              <motion.div 
-                key={i} 
-                className="exp-item glass-panel interactive"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.2 }}
-              >
-                <div className="exp-role-wrap">
-                  <div className="exp-role">{exp.role}</div>
-                </div>
-                <div className="exp-content-wrap">
-                  <span className="exp-company">{exp.company}</span>
-                  <ul className="exp-bullets desc-text">
-                    {exp.bullets.map((bullet, idx) => (
-                      <li key={idx}>{bullet}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="exp-year-wrap">
-                  <span className="exp-year">{exp.year}</span>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* Projects */}
-        <section id="projects" className="section">
-          <h3><MaskText phrases={["Projects"]} /></h3>
-          <div className="project-container" style={{ marginTop: '2rem' }}>
-            {projects.map((project, i) => (
-              <motion.div 
-                key={i} 
-                className="glass-panel interactive"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.2 }}
-              >
-                <h2 className="project-title">{project.title}</h2>
-                <div className="project-tech">{project.tech}</div>
-                <ul className="exp-bullets desc-text" style={{ maxWidth: '900px' }}>
-                  {project.bullets.map((bullet, idx) => (
-                    <li key={idx}>{bullet}</li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* Education & Certs */}
-        <section id="education" className="section">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '3rem' }}>
-            <motion.div 
-              className="glass-panel"
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-            >
-              <h3><MaskText phrases={["Education"]} /></h3>
-              <div style={{ marginTop: '2rem' }}>
-                <div style={{ marginBottom: '2.5rem' }}>
-                  <h4 style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '0.5rem' }}>Bachelor of Engineering, Computer Science</h4>
-                  <div className="desc-text">Atria Institute of Technology, Bengaluru — CGPA: 7.4/10</div>
-                  <div className="exp-year" style={{ marginTop: '0.5rem' }}>2021 – 2025</div>
-                </div>
-                <div>
-                  <h4 style={{ fontSize: '1.25rem', color: '#fff', marginBottom: '0.5rem' }}>Pre-University (PCMC)</h4>
-                  <div className="desc-text">BGS PU College, Gauribidanur — 86%</div>
-                  <div className="exp-year" style={{ marginTop: '0.5rem' }}>2021</div>
-                </div>
-              </div>
-            </motion.div>
-            <motion.div 
-              className="glass-panel"
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-            >
-              <h3><MaskText phrases={["Certifications"]} /></h3>
-              <ul className="exp-bullets desc-text" style={{ marginTop: '2rem' }}>
-                <li style={{ marginBottom: '1.5rem' }}>Java Foundation Certification — Infosys Springboard</li>
-                <li>SQL and Relational Databases 101 — IBM</li>
-              </ul>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Core Competencies */}
-        <section id="competencies" className="section">
-          <h3><MaskText phrases={["Core Competencies"]} /></h3>
-          <div className="competency-container" style={{ marginTop: '2rem' }}>
-            {coreCompetencies.map((comp, i) => (
-              <motion.div 
-                key={i} 
-                className="competency-pill interactive"
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.05 }}
-              >
-                {comp}
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* Footer */}
-        <section id="contact" className="section" style={{ textAlign: 'center', paddingBottom: '10vh' }}>
-          <h2 style={{ fontSize: 'clamp(2.5rem, 6vw, 5rem)', marginBottom: '3rem' }}>Let's Build It.</h2>
-          <div style={{ marginBottom: '4rem' }}>
-            <MagneticButton href="mailto:ktgowtham89@gmail.com">ktgowtham89@gmail.com</MagneticButton>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', flexWrap: 'wrap' }}>
-            <a href="tel:9535305049" className="nav-links interactive" style={{ fontSize: '1.2rem', color: 'var(--text-muted)', textDecoration: 'none' }}>+91 9535305049</a>
-            <a href="https://linkedin.com/in/ktgowtham7" target="_blank" rel="noreferrer" className="nav-links interactive" style={{ fontSize: '1.2rem', color: 'var(--text-muted)', textDecoration: 'none' }}>LinkedIn</a>
-            <a href="https://github.com/ktgowtham7" target="_blank" rel="noreferrer" className="nav-links interactive" style={{ fontSize: '1.2rem', color: 'var(--text-muted)', textDecoration: 'none' }}>GitHub</a>
-          </div>
-        </section>
+      <main className="page-shell">
+        <HeroSection />
       </main>
+
+      <TechMarqueeBanner />
+
+      <div className="page-shell">
+        <ProjectsSection />
+        <ExperienceSection />
+        <SkillsSection />
+        <EducationSection />
+        <ContactSection />
+      </div>
     </>
   );
 }
