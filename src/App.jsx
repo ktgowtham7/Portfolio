@@ -3,109 +3,95 @@ import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import Lenis from 'lenis';
 import './index.css';
 import {
+  caseStudies,
   certifications,
   education,
   experience,
-  featuredProject,
-  impactMetrics,
-  marqueeItems,
+  heroStats,
   profile,
-  projects,
-  technicalSkills,
+  skillGroups,
 } from './data/portfolioData';
-import {
-  AnimatedMetric,
-  AnvayaArchVisualizer,
-  LiveTopologyGraphic,
-  RoleFlipper,
-} from './components/MotionGraphics';
+import { ArrowPillButton, CaseStudyVisual } from './components/PortfolioVisuals';
 
 const NAV_ITEMS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'projects', label: 'Projects' },
+  { id: 'work', label: 'Selected Work' },
   { id: 'experience', label: 'Experience' },
   { id: 'skills', label: 'Skills' },
   { id: 'education', label: 'Education' },
-  { id: 'contact', label: 'Contact' },
 ];
 
-const SPRING_CRISP = { type: 'spring', stiffness: 320, damping: 24 };
+const EASE = [0.16, 1, 0.3, 1];
 
-function ScrollProgress() {
+function ScrollLine() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 240,
-    damping: 32,
+    stiffness: 220,
+    damping: 30,
     restDelta: 0.001,
   });
 
-  return <motion.div className="scroll-progress" style={{ scaleX }} />;
+  return <motion.div className="scroll-line" style={{ scaleX }} />;
 }
 
-function SectionHeader({ tag, title, tagColor }) {
+function SectionHeader({ kicker, title, description }) {
   return (
     <motion.div
-      className="section-header"
-      initial={{ opacity: 0, y: 14 }}
+      className="sec-head"
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.35 }}
+      transition={{ duration: 0.5, ease: EASE }}
     >
-      <span className="section-tag" style={{ background: tagColor }}>
-        {tag}
-      </span>
-      <h2 className="section-title">{title}</h2>
+      <div>
+        <div className="kicker">{kicker}</div>
+        <h2 className="sec-title">{title}</h2>
+      </div>
+      {description && <p className="sec-desc">{description}</p>}
     </motion.div>
   );
 }
 
-function Navbar({ theme, onToggleTheme, activeSection }) {
+function Navbar({ activeSection }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="nav">
-      <div className="nav-bar">
-        <a href="#overview" className="nav-logo">
-          <span className="nav-logo-badge">{profile.shortName}</span>
-          <span>K T GOWTHAM</span>
+    <header className="nav-wrap">
+      <div className="nav">
+        <a href="#top" className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          <span>K T Gowtham</span>
         </a>
 
         <nav className="nav-links" aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className={`nav-link-pill ${activeSection === item.id ? 'active' : ''}`}
-            >
-              {item.label}
-            </a>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={`nav-link ${isActive ? 'active' : ''}`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="navPillActive"
+                    className="nav-active-pill"
+                    transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                  />
+                )}
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="nav-actions">
-          <a
-            href={profile.links.anvaya}
-            target="_blank"
-            rel="noreferrer"
-            className="nb-btn nb-btn-sm"
-            style={{ background: 'var(--c-cobalt)' }}
-          >
-            Anvaya ↗
+          <a href="#contact" className="nav-cta">
+            Get in Touch
           </a>
           <button
             type="button"
-            onClick={onToggleTheme}
-            className="nb-btn nb-btn-sm"
-            style={{ background: '#ffffff' }}
-            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-          >
-            {theme === 'light' ? 'Dark' : 'Light'}
-          </button>
-          <button
-            type="button"
+            className="nav-menu-btn"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="nb-btn nb-btn-sm mobile-menu-btn"
-            style={{ background: 'var(--c-amber)' }}
             aria-expanded={menuOpen}
             aria-label="Toggle navigation menu"
           >
@@ -121,7 +107,7 @@ function Navbar({ theme, onToggleTheme, activeSection }) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: 0.18 }}
           >
             {NAV_ITEMS.map((item) => (
               <a
@@ -129,9 +115,12 @@ function Navbar({ theme, onToggleTheme, activeSection }) {
                 href={`#${item.id}`}
                 onClick={() => setMenuOpen(false)}
               >
-                → {item.label}
+                {item.label}
               </a>
             ))}
+            <a href="#contact" onClick={() => setMenuOpen(false)}>
+              Get in Touch
+            </a>
           </motion.div>
         )}
       </AnimatePresence>
@@ -139,56 +128,56 @@ function Navbar({ theme, onToggleTheme, activeSection }) {
   );
 }
 
-function HeroSection() {
+function HeroSection({ onSelectCaseStudy }) {
+  const handleJump = (id) => {
+    onSelectCaseStudy(id);
+    const el = document.getElementById('work');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
-    <section id="overview" className="hero">
+    <section id="top" className="hero">
+      <div className="hero-top-meta">
+        <span className="avail-pill">
+          <span className="avail-dot" aria-hidden="true" />
+          OPEN TO FULL-STACK ENGINEERING ROLES
+        </span>
+        <span>
+          {profile.location} · {profile.phone} · {profile.email}
+        </span>
+      </div>
+
       <div className="hero-grid">
-        {/* Left Main Editorial Card */}
         <motion.div
-          className="hero-main-card"
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={SPRING_CRISP}
+          transition={{ duration: 0.55, ease: EASE }}
         >
-          <div className="hero-sticker-row">
-            <span className="sticker" style={{ background: 'var(--c-mint)' }}>
-              <span className="live-dot" aria-hidden="true" />
-              OPEN TO FULL-STACK ROLES
-            </span>
-            <span className="sticker" style={{ background: 'var(--c-amber)' }}>
-              {profile.location}
-            </span>
+          <h1 className="hero-title">
+            {profile.name}
+            <br />
+            <span className="orange-accent">Full-Stack</span> Developer.
+          </h1>
+
+          <div className="hero-subtitle-bar">
+            {profile.roles.map((role, idx) => (
+              <span key={role} className={`role-chip ${idx === 0 ? 'hot' : ''}`}>
+                {role}
+              </span>
+            ))}
           </div>
-
-          <h1 className="hero-name">{profile.name}</h1>
-
-          <RoleFlipper />
-
-          <div className="hero-roles-line">{profile.roles.join('  ·  ')}</div>
 
           <p className="hero-summary">{profile.summary}</p>
 
           <div className="hero-cta-row">
-            <a
-              href="#projects"
-              className="nb-btn"
-              style={{ background: 'var(--c-coral)' }}
-            >
-              Explore Projects ↓
-            </a>
-            <a
-              href="#contact"
-              className="nb-btn"
-              style={{ background: 'var(--c-cobalt)' }}
-            >
-              Get in Touch
-            </a>
+            <ArrowPillButton href="#work">Explore Selected Work</ArrowPillButton>
             <a
               href={profile.links.github}
               target="_blank"
               rel="noreferrer"
-              className="nb-btn"
-              style={{ background: '#ffffff' }}
+              className="link-underline"
             >
               GitHub ↗
             </a>
@@ -196,277 +185,156 @@ function HeroSection() {
               href={profile.links.linkedin}
               target="_blank"
               rel="noreferrer"
-              className="nb-btn"
-              style={{ background: '#ffffff' }}
+              className="link-underline"
             >
               LinkedIn ↗
+            </a>
+            <a
+              href={profile.links.anvaya}
+              target="_blank"
+              rel="noreferrer"
+              className="link-underline"
+            >
+              anvayaengine.com ↗
             </a>
           </div>
         </motion.div>
 
-        {/* Right Engineering Spec & Live Topology Card */}
         <motion.aside
-          className="spec-window"
+          className="hero-index-card"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, ...SPRING_CRISP }}
-          aria-label="Developer profile specification"
+          transition={{ duration: 0.6, delay: 0.08, ease: EASE }}
+          aria-label="Engineering highlights"
         >
-          <div className="window-chrome">
-            <div className="chrome-dots" aria-hidden="true">
-              <span className="chrome-dot" style={{ background: 'var(--c-coral)' }} />
-              <span className="chrome-dot" style={{ background: 'var(--c-amber)' }} />
-              <span className="chrome-dot" style={{ background: 'var(--c-mint)' }} />
-            </div>
-            <span>engineer_profile.sys</span>
+          <div className="index-card-top">
+            <span>ENGINEERING INDEX</span>
+            <span style={{ color: 'var(--orange)' }}>● PRODUCTION</span>
           </div>
 
-          <div className="spec-body">
-            <LiveTopologyGraphic />
-
-            <div className="spec-info-list">
-              <div className="spec-row">
-                <div className="spec-label">Current Role</div>
-                <div className="spec-val">Web Developer · RDS Digital, Bengaluru</div>
+          <div className="index-stats-grid">
+            {heroStats.map((stat) => (
+              <div key={stat.label} className="index-stat">
+                <b>{stat.value}</b>
+                <span>{stat.label}</span>
               </div>
+            ))}
+          </div>
 
-              <div className="spec-row">
-                <div className="spec-label">Flagship Solo SaaS</div>
-                <div className="spec-val">Anvaya — Multi-Tenant WhatsApp CRM</div>
-              </div>
-
-              <div className="spec-row">
-                <div className="spec-label">Direct Contact</div>
-                <div className="spec-val">
-                  {profile.email} · {profile.phone}
-                </div>
-              </div>
-            </div>
-
-            <div className="spec-links-grid">
-              <a
-                href={profile.links.anvaya}
-                target="_blank"
-                rel="noreferrer"
-                className="nb-btn nb-btn-sm"
-                style={{ background: 'var(--c-amber)' }}
+          <div className="index-jump-list">
+            {caseStudies.map((cs) => (
+              <button
+                key={cs.id}
+                type="button"
+                className="index-jump-btn"
+                onClick={() => handleJump(cs.id)}
               >
-                Anvaya Live ↗
-              </a>
-              <a
-                href={profile.links.linkedin}
-                target="_blank"
-                rel="noreferrer"
-                className="nb-btn nb-btn-sm"
-                style={{ background: 'var(--c-cobalt)' }}
-              >
-                LinkedIn ↗
-              </a>
-            </div>
+                <span>
+                  <span className="index-jump-code">
+                    <span className="index-jump-dot" aria-hidden="true" />
+                    {cs.index}
+                  </span>
+                  {cs.title}
+                </span>
+                <span>→</span>
+              </button>
+            ))}
           </div>
         </motion.aside>
-      </div>
-
-      {/* Multi-color Animated Metrics Strip */}
-      <div className="metrics-grid">
-        {impactMetrics.map((metric, idx) => (
-          <motion.div
-            key={metric.label}
-            className="metric-card"
-            style={{ background: metric.color }}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.16 + idx * 0.05, ...SPRING_CRISP }}
-          >
-            <div className="metric-value">
-              <AnimatedMetric
-                numValue={metric.numValue}
-                suffix={metric.suffix}
-                textValue={metric.textValue}
-              />
-            </div>
-            <div className="metric-label">{metric.label}</div>
-          </motion.div>
-        ))}
       </div>
     </section>
   );
 }
 
-function TechMarqueeBanner() {
-  const repeated = [...marqueeItems, ...marqueeItems];
+function WorkSection({ activeStudyId, onSelectStudy }) {
+  const activeStudy =
+    caseStudies.find((cs) => cs.id === activeStudyId) ?? caseStudies[0];
 
   return (
-    <div className="marquee-band" aria-hidden="true">
-      <div className="marquee-track">
-        {repeated.map((item, idx) => (
-          <span key={`${item}-${idx}`} className="marquee-item">
-            <span className="marquee-sep">◆</span>
-            {item}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ProjectsSection() {
-  const [activeModuleId, setActiveModuleId] = useState(featuredProject.modules[0].id);
-  const activeModule =
-    featuredProject.modules.find((mod) => mod.id === activeModuleId) ??
-    featuredProject.modules[0];
-
-  return (
-    <section id="projects" className="section">
+    <section id="work" className="section">
       <SectionHeader
-        tag="01 / Selected Builds"
-        title="Projects & Architecture"
-        tagColor="var(--c-coral)"
+        kicker="01 / Selected Work"
+        title="Projects & Case Studies"
+        description="Production SaaS platforms, recruitment systems, agency infrastructure, and live client builds owned end to end."
       />
 
-      {/* Interactive 2-Column Flagship Anvaya Workbench */}
-      <motion.article
-        className="anvaya-card"
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-40px' }}
-        transition={SPRING_CRISP}
-      >
-        <div className="anvaya-banner" style={{ background: activeModule.color }}>
-          <div>
-            <span
-              className="sticker"
-              style={{ background: '#ffffff', marginBottom: '0.65rem' }}
-            >
-              {featuredProject.badge}
-            </span>
-            <h3 className="anvaya-title">{featuredProject.title}</h3>
-            <p className="anvaya-subtitle">{featuredProject.subtitle}</p>
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
-            <span className="sticker" style={{ background: '#ffffff' }}>
-              {featuredProject.statusNote}
-            </span>
-            <a
-              href={featuredProject.url}
-              target="_blank"
-              rel="noreferrer"
-              className="nb-btn"
-              style={{ background: '#141414', color: '#ffffff' }}
-            >
-              {featuredProject.urlLabel} ↗
-            </a>
-          </div>
+      <div className="work-layout">
+        <div className="work-selector-list" role="tablist" aria-label="Project case studies">
+          {caseStudies.map((study) => {
+            const isSelected = study.id === activeStudyId;
+            return (
+              <button
+                key={study.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => onSelectStudy(study.id)}
+                className={`work-tab-btn ${isSelected ? 'active' : ''}`}
+              >
+                <span className="work-tab-num">
+                  <span className="index-jump-dot" aria-hidden="true" />
+                  {study.index}
+                </span>
+                <span className="work-tab-title">{study.title}</span>
+                <span className="work-tab-sub">{study.subtitle}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="anvaya-body">
-          <div className="tag-row">
-            {featuredProject.stack.map((tech) => (
-              <span key={tech} className="nb-tag">
-                {tech}
-              </span>
-            ))}
-          </div>
-
-          <div className="anvaya-split">
-            {/* Left Architecture Layer Selector */}
-            <div className="arch-sidebar" role="tablist" aria-label="Anvaya architecture modules">
-              {featuredProject.modules.map((mod) => {
-                const isSelected = mod.id === activeModuleId;
-                return (
-                  <button
-                    key={mod.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setActiveModuleId(mod.id)}
-                    className={`arch-step-btn ${isSelected ? 'active' : ''}`}
-                    style={{
-                      background: isSelected ? mod.color : undefined,
-                    }}
-                  >
-                    <span className="arch-step-num">{mod.step}</span>
-                    <span>{mod.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Right Animated SVG Flow + Module Detail */}
-            <div className="arch-detail-col">
-              <AnvayaArchVisualizer
-                modules={featuredProject.modules}
-                activeModuleId={activeModuleId}
-              />
-
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeModule.id}
-                  className="arch-panel"
-                  role="tabpanel"
-                  style={{ background: activeModule.color }}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
-                >
-                  <div>
-                    <h4>{activeModule.heading}</h4>
-                    <p>{activeModule.description}</p>
-                  </div>
-                  <div className="tag-row">
-                    {activeModule.tags.map((tag) => (
-                      <span key={tag} className="nb-tag">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
-        </div>
-      </motion.article>
-
-      {/* Equalized 3-Column Project Cards */}
-      <div className="projects-grid">
-        {projects.map((project, idx) => (
+        <AnimatePresence mode="wait">
           <motion.article
-            key={project.title}
-            className="project-card"
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-40px' }}
-            transition={{ delay: idx * 0.06, ...SPRING_CRISP }}
+            key={activeStudy.id}
+            className="case-panel"
+            role="tabpanel"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.24, ease: EASE }}
           >
-            <div className="project-card-top" style={{ background: project.color }}>
-              <span className="sticker" style={{ background: '#ffffff' }}>
-                {project.context} · {project.category}
-              </span>
-              <h3 className="project-title">{project.title}</h3>
-            </div>
-
-            <div className="project-card-body">
+            <div className="case-header">
               <div>
-                <p className="project-summary">{project.summary}</p>
-                <ul className="nb-bullets" style={{ marginTop: '0.85rem' }}>
-                  {project.highlights.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
+                <div className="case-kicker">
+                  {activeStudy.index} / {activeStudy.tag}
+                </div>
+                <h3 className="case-title">{activeStudy.title}</h3>
+                <p className="case-subtitle">{activeStudy.subtitle}</p>
               </div>
 
-              <div className="tag-row">
-                {project.stack.map((tech) => (
-                  <span key={tech} className="nb-tag">
-                    {tech}
-                  </span>
-                ))}
-              </div>
+              {activeStudy.url && (
+                <ArrowPillButton
+                  href={activeStudy.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {activeStudy.urlLabel}
+                </ArrowPillButton>
+              )}
             </div>
+
+            <CaseStudyVisual study={activeStudy} />
+
+            <div className="case-stack">
+              {activeStudy.stack.map((tech) => (
+                <span key={tech} className="stack-pill">
+                  {tech}
+                </span>
+              ))}
+            </div>
+
+            <ul
+              className={`case-bullets ${
+                activeStudy.highlights.length >= 4 ? 'two-col' : ''
+              }`}
+            >
+              {activeStudy.highlights.map((bullet) => (
+                <li key={bullet} className="case-bullet">
+                  {bullet}
+                </li>
+              ))}
+            </ul>
           </motion.article>
-        ))}
+        </AnimatePresence>
       </div>
     </section>
   );
@@ -476,53 +344,38 @@ function ExperienceSection() {
   return (
     <section id="experience" className="section">
       <SectionHeader
-        tag="02 / Work History"
-        title="Professional Experience"
-        tagColor="var(--c-amber)"
+        kicker="02 / Career"
+        title="Work Experience"
+        description="1+ year of full-stack software delivery across agency platforms, recruitment CRMs, and freelance client builds."
       />
 
-      <div className="exp-stack">
-        {experience.map((exp, idx) => (
+      <div className="exp-table">
+        {experience.map((exp) => (
           <motion.article
             key={`${exp.role}-${exp.company}`}
-            className="exp-card"
-            initial={{ opacity: 0, y: 18 }}
+            className="exp-row"
+            initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-40px' }}
-            transition={{ delay: idx * 0.06, ...SPRING_CRISP }}
+            transition={{ duration: 0.45, ease: EASE }}
           >
-            <div className="exp-card-header" style={{ background: exp.color }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
-                <span className="exp-num-badge">{exp.num}</span>
-                <div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{exp.role}</h3>
-                  <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
-                    {exp.company} · {exp.location}
-                  </div>
-                </div>
-              </div>
-
-              <span className="sticker" style={{ background: '#ffffff' }}>
-                {exp.current && <span className="live-dot" aria-hidden="true" />}
-                {exp.period}
-              </span>
+            <div className="exp-period">
+              {exp.current && <span className="avail-dot" aria-hidden="true" />}
+              <span>{exp.period}</span>
             </div>
 
-            <div className="exp-card-body">
-              <div className="tag-row" style={{ alignContent: 'flex-start' }}>
-                {exp.stack.map((tech) => (
-                  <span key={tech} className="nb-tag">
-                    {tech}
-                  </span>
-                ))}
-              </div>
-
-              <ul className="nb-bullets">
-                {exp.bullets.map((bullet) => (
-                  <li key={bullet}>{bullet}</li>
-                ))}
-              </ul>
+            <div>
+              <h3 className="exp-role">{exp.role}</h3>
+              <div className="exp-company">{exp.company}</div>
             </div>
+
+            <ul className="case-bullets">
+              {exp.bullets.map((bullet) => (
+                <li key={bullet} className="case-bullet">
+                  {bullet}
+                </li>
+              ))}
+            </ul>
           </motion.article>
         ))}
       </div>
@@ -531,35 +384,59 @@ function ExperienceSection() {
 }
 
 function SkillsSection() {
+  const [filter, setFilter] = useState('all');
+
+  const visibleGroups =
+    filter === 'all'
+      ? skillGroups
+      : skillGroups.filter((group) => group.id === filter);
+
   return (
     <section id="skills" className="section">
       <SectionHeader
-        tag="03 / Technical Stack"
-        title="Skills & Tooling"
-        tagColor="var(--c-cobalt)"
+        kicker="03 / Capabilities"
+        title="Technical Skills"
+        description="Core frontend, backend, relational database, and third-party API stack used in production."
       />
 
-      <div className="skills-bento">
-        {technicalSkills.map((group, idx) => (
-          <motion.div
-            key={group.category}
-            className="skill-card"
-            style={{ background: group.color }}
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-40px' }}
-            transition={{ delay: idx * 0.05, ...SPRING_CRISP }}
+      <div className="filter-bar" role="tablist" aria-label="Filter technical skills">
+        <button
+          type="button"
+          onClick={() => setFilter('all')}
+          className={`filter-pill ${filter === 'all' ? 'active' : ''}`}
+        >
+          All Stack
+        </button>
+        {skillGroups.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            onClick={() => setFilter(group.id)}
+            className={`filter-pill ${filter === group.id ? 'active' : ''}`}
           >
-            <div className="skill-card-head">
-              <h3 className="skill-card-title">{group.category}</h3>
-              <span className="sticker" style={{ background: '#ffffff' }}>
-                {group.tag}
-              </span>
+            {group.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="skills-matrix">
+        {visibleGroups.map((group) => (
+          <motion.div
+            key={group.id}
+            layout
+            className="skill-box"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: EASE }}
+          >
+            <div className="skill-box-head">
+              <h3 className="skill-box-title">{group.title}</h3>
+              <span className="skill-box-code">{group.code}</span>
             </div>
-            <div className="skill-pills">
-              {group.items.map((skill) => (
-                <span key={skill} className="skill-pill">
-                  {skill}
+            <div className="skill-tags">
+              {group.items.map((item) => (
+                <span key={item} className="skill-tag">
+                  {item}
                 </span>
               ))}
             </div>
@@ -574,141 +451,86 @@ function EducationSection() {
   return (
     <section id="education" className="section">
       <SectionHeader
-        tag="04 / Credentials"
+        kicker="04 / Background"
         title="Education & Certifications"
-        tagColor="var(--c-mint)"
       />
 
-      <div className="edu-grid">
-        <motion.div
-          className="edu-card"
-          style={{ background: 'var(--c-mint)' }}
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={SPRING_CRISP}
-        >
-          <span className="sticker" style={{ background: '#ffffff' }}>
-            EDUCATION
-          </span>
+      <div className="edu-bento">
+        <div className="edu-card">
+          <div className="edu-badge">Education</div>
           {education.map((edu) => (
             <div key={edu.degree} className="edu-item">
               <div className="edu-degree">{edu.degree}</div>
-              <div className="edu-school">{edu.institution}</div>
               <div className="edu-meta">
-                {edu.period} · {edu.score}
+                {edu.institution} · {edu.meta}
               </div>
             </div>
           ))}
-        </motion.div>
+        </div>
 
-        <motion.div
-          className="edu-card"
-          style={{ background: 'var(--c-lilac)' }}
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={{ delay: 0.06, ...SPRING_CRISP }}
-        >
-          <span className="sticker" style={{ background: '#ffffff' }}>
-            CERTIFICATIONS
-          </span>
+        <div className="edu-card">
+          <div className="edu-badge">Certifications</div>
           {certifications.map((cert) => (
             <div key={cert.title} className="edu-item">
               <div className="edu-degree">{cert.title}</div>
-              <div className="edu-meta">Issued by {cert.issuer}</div>
+              <div className="edu-meta">{cert.issuer}</div>
             </div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );
 }
 
-function ContactSection() {
+function FooterSection() {
   return (
-    <section id="contact" className="section" style={{ paddingBottom: '4.5rem' }}>
-      <motion.div
-        className="contact-box"
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-40px' }}
-        transition={SPRING_CRISP}
-      >
-        <span className="sticker" style={{ background: 'var(--accent-primary)' }}>
-          05 / LET&apos;S COLLABORATE
-        </span>
-        <h2 className="contact-headline">LET&apos;S BUILD TOGETHER.</h2>
-        <p className="contact-sub">
-          Full-Stack engineering, multi-tenant SaaS architecture, or end-to-end client web delivery —
-          based in {profile.location} and ready to contribute.
-        </p>
+    <footer id="contact" className="footer-wrap">
+      <div className="footer-card">
+        <div className="kicker" style={{ color: 'var(--orange)' }}>
+          05 / Get In Touch
+        </div>
+        <h2 className="footer-headline">
+          Let&apos;s build
+          <br />
+          something <span className="orange-accent">production-ready.</span>
+        </h2>
 
-        <div className="contact-actions">
-          <a
-            href={`mailto:${profile.email}`}
-            className="nb-btn"
-            style={{ background: 'var(--accent-primary)' }}
-          >
-            {profile.email} ↗
-          </a>
-          <a
-            href={`tel:${profile.phone}`}
-            className="nb-btn"
-            style={{ background: 'var(--accent-secondary)' }}
-          >
-            +91 {profile.phone}
+        <div className="footer-actions">
+          <ArrowPillButton href={`mailto:${profile.email}`} variant="light">
+            {profile.email}
+          </ArrowPillButton>
+          <a href={`tel:${profile.phoneHref}`} className="link-underline">
+            {profile.phone}
           </a>
         </div>
 
-        <div className="footer-links">
-          <a
-            href={profile.links.anvaya}
-            target="_blank"
-            rel="noreferrer"
-            className="nb-btn nb-btn-sm"
-            style={{ background: '#ffffff' }}
-          >
-            anvayaengine.com ↗
-          </a>
-          <a
-            href={profile.links.linkedin}
-            target="_blank"
-            rel="noreferrer"
-            className="nb-btn nb-btn-sm"
-            style={{ background: '#ffffff' }}
-          >
-            LinkedIn ↗
-          </a>
-          <a
-            href={profile.links.github}
-            target="_blank"
-            rel="noreferrer"
-            className="nb-btn nb-btn-sm"
-            style={{ background: '#ffffff' }}
-          >
-            GitHub ↗
-          </a>
+        <div className="footer-bar">
+          <span>
+            {profile.name} · {profile.location}
+          </span>
+          <div className="footer-links">
+            <a href={profile.links.anvaya} target="_blank" rel="noreferrer">
+              anvayaengine.com ↗
+            </a>
+            <a href={profile.links.fabicon} target="_blank" rel="noreferrer">
+              fabiconfacade.com ↗
+            </a>
+            <a href={profile.links.linkedin} target="_blank" rel="noreferrer">
+              LinkedIn ↗
+            </a>
+            <a href={profile.links.github} target="_blank" rel="noreferrer">
+              GitHub ↗
+            </a>
+          </div>
         </div>
-      </motion.div>
-    </section>
+      </div>
+    </footer>
   );
 }
 
 function App() {
-  const [theme, setTheme] = useState(() => {
-    if (typeof window === 'undefined') return 'light';
-    const saved = window.localStorage.getItem('ktg-nb-theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-    return 'light';
-  });
-
-  const [activeSection, setActiveSection] = useState('overview');
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    window.localStorage.setItem('ktg-nb-theme', theme);
-  }, [theme]);
+  const [activeSection, setActiveSection] = useState('work');
+  const [activeStudyId, setActiveStudyId] = useState(caseStudies[0].id);
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -749,25 +571,23 @@ function App() {
     return () => observer.disconnect();
   }, []);
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
-
   return (
     <>
-      <ScrollProgress />
-      <Navbar theme={theme} onToggleTheme={toggleTheme} activeSection={activeSection} />
+      <ScrollLine />
+      <Navbar activeSection={activeSection} />
 
-      <main className="page-shell">
-        <HeroSection />
-      </main>
-
-      <TechMarqueeBanner />
-
-      <div className="page-shell">
-        <ProjectsSection />
-        <ExperienceSection />
-        <SkillsSection />
-        <EducationSection />
-        <ContactSection />
+      <div className="container">
+        <main>
+          <HeroSection onSelectCaseStudy={setActiveStudyId} />
+          <WorkSection
+            activeStudyId={activeStudyId}
+            onSelectStudy={setActiveStudyId}
+          />
+          <ExperienceSection />
+          <SkillsSection />
+          <EducationSection />
+        </main>
+        <FooterSection />
       </div>
     </>
   );
