@@ -158,7 +158,7 @@ function HeroSection({ onSelectCaseStudy }) {
           <h1 className="hero-title">
             {profile.name}
             <br />
-            <span className="orange-accent">Full-Stack</span> Developer.
+            <span className="muted-accent">Full-Stack</span> Developer.
           </h1>
 
           <div className="hero-subtitle-bar">
@@ -209,7 +209,7 @@ function HeroSection({ onSelectCaseStudy }) {
         >
           <div className="index-card-top">
             <span>ENGINEERING INDEX</span>
-            <span style={{ color: 'var(--orange)' }}>● PRODUCTION</span>
+            <span style={{ color: '#FFFFFF' }}>● PRODUCTION</span>
           </div>
 
           <div className="index-stats-grid">
@@ -323,9 +323,8 @@ function WorkSection({ activeStudyId, onSelectStudy }) {
             </div>
 
             <ul
-              className={`case-bullets ${
-                activeStudy.highlights.length >= 4 ? 'two-col' : ''
-              }`}
+              className={`case-bullets ${activeStudy.highlights.length >= 4 ? 'two-col' : ''
+                }`}
             >
               {activeStudy.highlights.map((bullet) => (
                 <li key={bullet} className="case-bullet">
@@ -486,13 +485,13 @@ function FooterSection() {
   return (
     <footer id="contact" className="footer-wrap">
       <div className="footer-card">
-        <div className="kicker" style={{ color: 'var(--orange)' }}>
+        <div className="kicker" style={{ color: 'rgba(255,255,255,0.65)' }}>
           05 / Get In Touch
         </div>
         <h2 className="footer-headline">
           Let&apos;s build
           <br />
-          something <span className="orange-accent">production-ready.</span>
+          something <span className="footer-muted">production-ready.</span>
         </h2>
 
         <div className="footer-actions">
